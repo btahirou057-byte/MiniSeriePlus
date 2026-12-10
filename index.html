@@ -5,89 +5,223 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>MiniSérie+</title>
 <style>
+:root{--rose:#ff3b6b;--bg:#0b0b0f;--carte:#1a1a22}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0b0b0f;color:#fff;font-family:sans-serif}
-header{padding:16px;font-size:22px;font-weight:bold;color:#ff3b6b}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px 20px}
-.card{border-radius:12px;overflow:hidden;background:#1a1a22;cursor:pointer}
-.card .img{height:220px;background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:8px;font-size:12px;text-shadow:0 1px 3px #000}
-.card h3{font-size:14px;padding:8px}
+body{background:var(--bg);color:#fff;font-family:sans-serif;padding-bottom:70px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 6px}
+.logo{font-size:22px;font-weight:bold;color:var(--rose)}
+.ico{background:none;border:0;color:#fff;font-size:22px;padding:4px 8px}
+#recherche{display:none;margin:0 14px 10px;width:calc(100% - 28px);padding:11px 16px;border-radius:22px;border:1px solid #333;background:var(--carte);color:#fff;font-size:15px}
+.msg{margin:6px 14px 10px;padding:10px 12px;border-radius:10px;background:#2a1520;color:#ffb3c6;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.banniere{margin:6px 14px 14px;height:210px;border-radius:16px;background:#222 center/cover;position:relative;overflow:hidden;cursor:pointer}
+.banniere::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 25%,rgba(0,0,0,.9))}
+.banniere .txt{position:absolute;left:14px;right:14px;bottom:12px;z-index:1}
+.banniere .tag{display:inline-block;background:var(--rose);font-size:11px;padding:2px 8px;border-radius:8px;margin-bottom:6px}
+.banniere h2{font-size:20px}
+.banniere p{font-size:12px;color:#ddd;margin:4px 0 10px;max-height:32px;overflow:hidden}
+.btn{background:var(--rose);border:0;color:#fff;padding:10px 18px;border-radius:30px;font-size:15px}
+.btn.petit{padding:7px 14px;font-size:13px}
+h3.sec{font-size:16px;padding:4px 14px 8px}
+.rangee{display:flex;gap:10px;overflow-x:auto;padding:0 14px 14px}
+.mini{flex:0 0 108px;cursor:pointer}
+.mini .img{height:150px;border-radius:10px;background:#222 center/cover;position:relative}
+.mini small{display:block;font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:20px;padding:4px 14px 12px;overflow-x:auto}
+.tab{background:none;border:0;color:#888;font-size:15px;padding-bottom:5px;white-space:nowrap}
+.tab.on{color:#fff;border-bottom:2px solid var(--rose);font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px 16px}
+.card{cursor:pointer}
+.card .img{height:158px;border-radius:10px;background:#222 center/cover;position:relative}
+.card h4{font-size:12px;margin-top:5px;line-height:1.3;max-height:32px;overflow:hidden}
+.card .genre{font-size:11px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rang{position:absolute;left:0;top:0;background:var(--rose);font-weight:bold;font-size:13px;padding:3px 9px;border-radius:10px 0 10px 0}
+.nb{position:absolute;right:5px;bottom:5px;background:rgba(0,0,0,.75);font-size:11px;padding:2px 6px;border-radius:8px}
+.vide{padding:30px 14px;text-align:center;color:#888;font-size:14px}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#111118;border-top:1px solid #222;z-index:5}
+.nav button{flex:1;background:none;border:0;color:#888;padding:8px 0 10px;font-size:12px}
+.nav button b{display:block;font-size:20px;font-weight:normal}
+.nav button.on{color:var(--rose)}
+.pied{text-align:center;padding:4px 0 16px;font-size:12px}
+.pied a{color:#666}
+/* Lecteur */
 #player{position:fixed;inset:0;background:#000;display:none;z-index:10}
 #feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory}
 .ep{height:100vh;scroll-snap-align:start;position:relative}
 .ep video{width:100%;height:100%;object-fit:cover}
-.info{position:absolute;left:12px;bottom:30px;text-shadow:0 1px 3px #000}
+.info{position:absolute;left:12px;right:80px;bottom:30px;text-shadow:0 1px 3px #000;font-size:14px}
 .lock{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;font-size:18px}
-.btn{background:#ff3b6b;border:0;color:#fff;padding:12px 20px;border-radius:30px;font-size:16px}
 #back{position:fixed;top:14px;left:14px;z-index:20;background:rgba(0,0,0,.5);border:0;color:#fff;font-size:22px;width:40px;height:40px;border-radius:50%;display:none}
+#cote{position:fixed;right:8px;bottom:110px;display:none;flex-direction:column;gap:20px;z-index:20}
+#cote button{background:none;border:0;color:#fff;font-size:12px;text-shadow:0 1px 3px #000}
+#cote button b{display:block;font-size:26px;font-weight:normal}
+#voile{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:29;display:none}
+#feuille{position:fixed;left:0;right:0;bottom:0;max-height:65%;background:#15151c;border-radius:16px 16px 0 0;z-index:30;padding:16px;overflow-y:auto;display:none}
+#feuille h3{font-size:17px}
+#feuille p{font-size:13px;color:#aaa;margin:6px 0}
+.liste{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.liste button{padding:10px 0;border-radius:8px;border:0;background:#262630;color:#fff;font-size:14px}
+.liste button.lock2{color:#777}
+.liste button.cur{background:var(--rose)}
 </style>
 </head>
 <body>
-<header>MiniSérie+</header>
-<div class="grid" id="grid"></div>
-<p style="text-align:center;padding:10px 0 24px;font-size:12px"><a href="confidentialite.html" style="color:#888">Politique de confidentialité</a></p>
+<div class="top">
+ <span class="logo">MiniSérie+</span>
+ <button class="ico" id="bRech" aria-label="Rechercher">🔍</button>
+</div>
+<input id="recherche" placeholder="Rechercher une série…" autocomplete="off">
+<div id="accueil"></div>
+<div id="maliste" style="display:none"></div>
+<p class="pied"><a href="confidentialite.html">Politique de confidentialité</a></p>
+
+<nav class="nav">
+ <button id="nAcc" class="on"><b>🏠</b>Accueil</button>
+ <button id="nListe"><b>❤</b>Ma liste</button>
+</nav>
+
 <button id="back">←</button>
+<div id="cote">
+ <button id="bSuivre"><b>♡</b>Suivre</button>
+ <button id="bEps"><b>☰</b>Épisodes</button>
+</div>
 <div id="player"><div id="feed"></div></div>
+<div id="voile"></div>
+<div id="feuille"></div>
 
 <script type="module">
 import { firebaseConfig, COLLECTION, FB } from "./config.js";
 
-// Séries de test (affichées si Firebase est vide ou inaccessible)
+// ---------- Séries de test (si Firebase ne répond pas) ----------
 const vids=[1,2,3,4,5,6,7,8].map(n=>"videos/ep"+n+".mp4");
 const TEST=[
- {id:"t1",titre:"Le Poing du Destin",img:"images/s1.jpg",gratuit:3,episodes:vids},
- {id:"t2",titre:"La Fille du Patron",img:"images/s2.jpg",gratuit:3,episodes:vids},
- {id:"t3",titre:"Le Retour du Roi de Conakry",img:"images/s3.jpg",gratuit:3,episodes:vids},
- {id:"t4",titre:"Amour et Trahison",img:"images/s4.jpg",gratuit:3,episodes:vids}
+ {id:"t1",titre:"Le Poing du Destin",img:"images/s1.jpg",gratuit:3,test:true,episodes:vids,genre:"Vengeance"},
+ {id:"t2",titre:"La Fille du Patron",img:"images/s2.jpg",gratuit:3,test:true,episodes:vids,genre:"Amour"},
+ {id:"t3",titre:"Le Retour du Roi de Conakry",img:"images/s3.jpg",gratuit:3,test:true,episodes:vids,genre:"Famille"},
+ {id:"t4",titre:"Amour et Trahison",img:"images/s4.jpg",gratuit:3,test:true,episodes:vids,genre:"Trahison"}
 ];
-let SERIES=[];
+let SERIES=[], erreur=false, onglet="pour", page="acc", db=null, fs=null;
 
+// ---------- Mémoire du téléphone ----------
 const memo={};
 function lire(k){try{return localStorage.getItem(k)}catch(e){return memo[k]}}
 function ecrire(k,v){memo[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+function lireJ(k,d){try{return JSON.parse(lire(k))||d}catch(e){return d}}
+function ecrireJ(k,v){ecrire(k,JSON.stringify(v))}
+let suivis=lireJ("suivis",{}), histo=lireJ("histo",{});
+
+const $=id=>document.getElementById(id);
 function esc(t){return String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function ouvert(s,n){return n<=(s.gratuit??3)||lire("u_"+s.id+"_"+n)==="1"}
+const trouver=id=>SERIES.find(s=>s.id===id);
 
-function afficher(){
- const g=document.getElementById("grid");
- g.innerHTML=SERIES.map((s,i)=>
- `<div class="card" data-i="${i}">
-   <div class="img" style="background-image:url('${esc(s.img)}')">${s.episodes.length} épisodes</div>
-   <h3>${esc(s.titre)}</h3></div>`).join("");
- g.querySelectorAll(".card").forEach(c=>c.onclick=()=>ouvrir(SERIES[c.dataset.i]));
-}
-
+// ---------- Chargement Firebase ----------
 async function charger(){
- document.getElementById("grid").innerHTML='<p style="padding:12px">Chargement…</p>';
+ $("accueil").innerHTML='<p class="vide">Chargement…</p>';
+ erreur=false;
  try{
   const { initializeApp } = await import(FB+"firebase-app.js");
-  const { getFirestore, collection, getDocs, query, orderBy } = await import(FB+"firebase-firestore.js");
-  const db=getFirestore(initializeApp(firebaseConfig));
-  const snap=await getDocs(query(collection(db,COLLECTION),orderBy("createdAt","desc")));
+  fs = await import(FB+"firebase-firestore.js");
+  if(!db) db=fs.getFirestore(initializeApp(firebaseConfig));
+  const snap=await fs.getDocs(fs.query(fs.collection(db,COLLECTION),fs.orderBy("createdAt","desc")));
   SERIES=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Array.isArray(s.episodes)&&s.episodes.length);
- }catch(e){console.log("Firebase :",e);SERIES=[]}
+ }catch(e){console.log("Firebase :",e);SERIES=[];erreur=true}
  if(!SERIES.length)SERIES=TEST;
  afficher();
 }
 
-let obs;
-function ouvrir(s){
- const feed=document.getElementById("feed");
- feed.innerHTML="";
- s.episodes.forEach((url,i)=>{
-  const d=document.createElement("div");d.className="ep";
-  feed.appendChild(d);remplir(d,s,i+1);
- });
- document.getElementById("player").style.display="block";
- document.getElementById("back").style.display="block";
- feed.scrollTop=0;
- obs=new IntersectionObserver(es=>es.forEach(e=>{
-  const v=e.target.querySelector("video");if(!v)return;
-  if(e.isIntersecting)v.play().catch(()=>{v.muted=true;v.play()});else v.pause();
- }),{threshold:.6});
- feed.querySelectorAll(".ep").forEach(d=>obs.observe(d));
+// ---------- Affichage ----------
+function carte(s,rang){
+ return `<div class="card" data-id="${esc(s.id)}">
+  <div class="img" style="background-image:url('${esc(s.img)}')">${rang?`<span class="rang">${rang}</span>`:""}<span class="nb">${s.episodes.length} ép.</span></div>
+  <h4>${esc(s.titre)}</h4>${s.genre?`<div class="genre">${esc(s.genre)}</div>`:""}</div>`;
+}
+function mini(s,txt){
+ return `<div class="mini" data-id="${esc(s.id)}"><div class="img" style="background-image:url('${esc(s.img)}')">${txt?`<span class="nb">${txt}</span>`:""}</div><small>${esc(s.titre)}</small></div>`;
+}
+function trier(){
+ const a=[...SERIES];
+ if(onglet==="nouv") return a; // déjà du plus récent au plus ancien
+ if(onglet==="classe") return a.sort((x,y)=>(y.vues||0)-(x.vues||0));
+ return a.sort((x,y)=>(y.vedette?1:0)-(x.vedette?1:0));
+}
+function afficher(){
+ const q=$("recherche").value.trim().toLowerCase();
+ let h="";
+ if(erreur) h+=`<div class="msg"><span>Pas de connexion. Séries de démonstration affichées.</span><button class="btn petit" id="bRetry">Réessayer</button></div>`;
+ if(q){
+  const r=SERIES.filter(s=>(s.titre+" "+(s.genre||"")).toLowerCase().includes(q));
+  h+=r.length?`<h3 class="sec">Résultats</h3><div class="grid">${r.map(s=>carte(s)).join("")}</div>`:`<p class="vide">Aucune série trouvée.</p>`;
+ }else{
+  const v=SERIES.find(s=>s.vedette)||SERIES[0];
+  if(v) h+=`<div class="banniere" data-id="${esc(v.id)}" style="background-image:url('${esc(v.img)}')"><div class="txt">
+   <span class="tag">${v.vedette?"À la une":"Nouveau"}</span><h2>${esc(v.titre)}</h2>
+   <p>${esc(v.description||((v.genre?v.genre+" · ":"")+v.episodes.length+" épisodes"))}</p>
+   <button class="btn petit">▶ Regarder</button></div></div>`;
+  const enCours=Object.entries(histo).sort((a,b)=>b[1].t-a[1].t).map(([id,x])=>[trouver(id),x]).filter(([s])=>s);
+  if(enCours.length) h+=`<h3 class="sec">Continuer à regarder</h3><div class="rangee">${enCours.map(([s,x])=>mini(s,"É"+x.n+" / "+s.episodes.length)).join("")}</div>`;
+  h+=`<div class="tabs">
+   <button class="tab ${onglet==="pour"?"on":""}" data-t="pour">Pour toi</button>
+   <button class="tab ${onglet==="nouv"?"on":""}" data-t="nouv">Nouveautés</button>
+   <button class="tab ${onglet==="classe"?"on":""}" data-t="classe">Classement</button></div>`;
+  const a=trier();
+  h+=`<div class="grid">${a.map((s,i)=>carte(s,onglet==="classe"?i+1:0)).join("")}</div>`;
+ }
+ $("accueil").innerHTML=h;
+ lier($("accueil"));
+ const r=$("bRetry"); if(r) r.onclick=charger;
+ $("accueil").querySelectorAll(".tab").forEach(b=>b.onclick=()=>{onglet=b.dataset.t;afficher()});
+ if(page==="liste") afficherListe();
+}
+function afficherListe(){
+ const sv=SERIES.filter(s=>suivis[s.id]);
+ const hi=Object.entries(histo).sort((a,b)=>b[1].t-a[1].t).map(([id,x])=>[trouver(id),x]).filter(([s])=>s);
+ let h=`<h3 class="sec">Séries suivies</h3>`;
+ h+=sv.length?`<div class="grid">${sv.map(s=>carte(s)).join("")}</div>`:`<p class="vide">Appuie sur ♡ Suivre dans une série pour la retrouver ici.</p>`;
+ h+=`<h3 class="sec">Historique</h3>`;
+ h+=hi.length?`<div class="rangee">${hi.map(([s,x])=>mini(s,"É"+x.n+" / "+s.episodes.length)).join("")}</div>`:`<p class="vide">Tu n'as encore rien regardé.</p>`;
+ $("maliste").innerHTML=h;
+ lier($("maliste"));
+}
+function lier(el){
+ el.querySelectorAll("[data-id]").forEach(c=>c.onclick=()=>{const s=trouver(c.dataset.id);if(s)ouvrir(s)});
 }
 
+// Recherche et navigation du bas
+$("bRech").onclick=()=>{const r=$("recherche");const v=r.style.display==="block";r.style.display=v?"none":"block";if(!v)r.focus();else{r.value="";afficher()}};
+$("recherche").oninput=()=>{if(page!=="acc")allerA("acc");afficher()};
+function allerA(p){
+ page=p;
+ $("accueil").style.display=p==="acc"?"block":"none";
+ $("maliste").style.display=p==="liste"?"block":"none";
+ $("nAcc").classList.toggle("on",p==="acc");
+ $("nListe").classList.toggle("on",p==="liste");
+ if(p==="liste")afficherListe();
+ window.scrollTo(0,0);
+}
+$("nAcc").onclick=()=>allerA("acc");
+$("nListe").onclick=()=>allerA("liste");
+
+// ---------- Lecteur ----------
+let obs, courante=null, epCourant=1;
+function ouvrir(s,n){
+ courante=s;
+ const depart=n||(histo[s.id]&&histo[s.id].n)||1;
+ const feed=$("feed"); feed.innerHTML="";
+ s.episodes.forEach((u,i)=>{const d=document.createElement("div");d.className="ep";d.dataset.n=i+1;feed.appendChild(d);remplir(d,s,i+1)});
+ $("player").style.display="block";$("back").style.display="block";$("cote").style.display="flex";
+ majSuivre();
+ obs=new IntersectionObserver(es=>es.forEach(e=>{
+  const v=e.target.querySelector("video");
+  if(e.isIntersecting){
+   epCourant=+e.target.dataset.n;
+   if(v){v.play().catch(()=>{v.muted=true;v.play()});noterHisto(s,epCourant)}
+  }else if(v)v.pause();
+ }),{threshold:.6});
+ feed.querySelectorAll(".ep").forEach(d=>obs.observe(d));
+ requestAnimationFrame(()=>{feed.children[depart-1]&&feed.children[depart-1].scrollIntoView()});
+ try{history.pushState({lecteur:1},"")}catch(e){}
+ compterVue(s);
+}
 function remplir(d,s,n){
  const NB=s.episodes.length;
  const info=`<div class="info"><b>${esc(s.titre)}</b><br>Épisode ${n}/${NB}</div>`;
@@ -100,8 +234,41 @@ function remplir(d,s,n){
   d.querySelector(".btn").onclick=e=>pub(e.target,s,n,d);
  }
 }
+function noterHisto(s,n){histo[s.id]={n,t:Date.now()};ecrireJ("histo",histo)}
+function fermer(){
+ if(obs)obs.disconnect();
+ $("feed").innerHTML="";
+ ["player","back"].forEach(i=>$(i).style.display="none");$("cote").style.display="none";
+ fermerFeuille();courante=null;afficher();
+}
+$("back").onclick=()=>{try{history.back()}catch(e){fermer()}};
+window.addEventListener("popstate",()=>{if($("feuille").style.display==="block"){fermerFeuille();return}if(courante)fermer()});
 
-// ---- Publicités AdMob (seulement dans l'APK) ----
+// Suivre
+function majSuivre(){const on=courante&&suivis[courante.id];$("bSuivre").innerHTML=on?"<b>❤</b>Suivi":"<b>♡</b>Suivre"}
+$("bSuivre").onclick=()=>{if(!courante)return;if(suivis[courante.id])delete suivis[courante.id];else suivis[courante.id]=1;ecrireJ("suivis",suivis);majSuivre()};
+
+// Liste des épisodes
+$("bEps").onclick=()=>{
+ const s=courante;if(!s)return;
+ let h=`<h3>${esc(s.titre)}</h3>`;
+ if(s.description)h+=`<p>${esc(s.description)}</p>`;
+ h+=`<p>${s.episodes.length} épisodes · ${s.gratuit??3} gratuits</p><div class="liste">`;
+ s.episodes.forEach((u,i)=>{const n=i+1;h+=`<button data-n="${n}" class="${ouvert(s,n)?"":"lock2"} ${n===epCourant?"cur":""}">${ouvert(s,n)?n:"🔒"+n}</button>`});
+ h+="</div>";
+ $("feuille").innerHTML=h;$("feuille").style.display="block";$("voile").style.display="block";
+ $("feuille").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{fermerFeuille();const d=$("feed").children[b.dataset.n-1];d&&d.scrollIntoView()});
+};
+function fermerFeuille(){$("feuille").style.display="none";$("voile").style.display="none"}
+$("voile").onclick=fermerFeuille;
+
+// Compteur de vues (pour le Classement)
+async function compterVue(s){
+ if(!db||!fs||s.test)return;
+ try{await fs.updateDoc(fs.doc(db,COLLECTION,s.id),{vues:fs.increment(1)});s.vues=(s.vues||0)+1}catch(e){console.log("vues",e)}
+}
+
+// ---------- Publicités AdMob (seulement dans l'APK) ----------
 const ADMOB={ rewardId:"ca-app-pub-2609581421896510/2433055087", test:true }; // test:false pour la vraie publication
 const Cap=window.Capacitor;
 const AdMob=(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform()&&Cap.Plugins)?Cap.Plugins.AdMob:null;
@@ -111,9 +278,8 @@ if(AdMob) initAdmob();
 
 function debloquer(s,n,d){
  ecrire("u_"+s.id+"_"+n,"1");remplir(d,s,n);
- d.querySelector("video").play().catch(()=>{});
+ const v=d.querySelector("video");v.play().catch(()=>{});noterHisto(s,n);
 }
-
 async function pub(btn,s,n,d){
  btn.disabled=true;
  if(AdMob){
@@ -139,14 +305,6 @@ async function pub(btn,s,n,d){
   if(t--<=0){clearInterval(iv);debloquer(s,n,d);}
  },1000);
 }
-
-function fermer(){
- if(obs)obs.disconnect();
- document.getElementById("feed").innerHTML="";
- document.getElementById("player").style.display="none";
- document.getElementById("back").style.display="none";
-}
-document.getElementById("back").onclick=fermer;
 
 charger();
 </script>

@@ -36,10 +36,13 @@ textarea{min-height:140px;font-family:monospace;font-size:13px}
 <div id="panel" class="hide">
  <h2>➕ Ajouter une série</h2>
  <label>Titre de la série</label><input id="titre" placeholder="Ex. : Le Poing du Destin">
- <label>Lien de l'affiche (image)</label><input id="img" placeholder="images/s1.jpg ou https://…">
+ <label>Lien de l'affiche (image)</label><input id="img" placeholder="https://btahirou057-byte.github.io/MiniSeriePlus/images/…">
+ <label>Genre (ex. : Amour, Vengeance, Comédie)</label><input id="genre" placeholder="Amour">
+ <label>Description courte</label><input id="desc" placeholder="Une fille pauvre découvre que son patron…">
+ <label style="display:flex;gap:8px;align-items:center"><input id="vedette" type="checkbox" style="width:auto"> Mettre « À la une » (grande bannière)</label>
  <label>Nombre d'épisodes gratuits</label><input id="gratuit" type="number" value="3" min="0">
  <label>Liens des épisodes (un lien par ligne, dans l'ordre)</label>
- <textarea id="eps" placeholder="videos/ep1.mp4&#10;videos/ep2.mp4&#10;videos/ep3.mp4"></textarea>
+ <textarea id="eps" placeholder="https://btahirou057-byte.github.io/MiniSeriePlus/videos/serie1-ep1.mp4&#10;https://btahirou057-byte.github.io/MiniSeriePlus/videos/serie1-ep2.mp4"></textarea>
  <button class="btn" id="bPub">Publier la série</button>
  <div class="msg" id="mPub"></div>
 
@@ -80,10 +83,11 @@ $("bPub").onclick=async()=>{
  try{
   await addDoc(collection(db,COLLECTION),{
    titre, img:$("img").value.trim(), gratuit:Math.max(0,parseInt($("gratuit").value)||0),
-   episodes, createdAt:serverTimestamp()
+   genre:$("genre").value.trim(), description:$("desc").value.trim(), vedette:$("vedette").checked,
+   vues:0, episodes, createdAt:serverTimestamp()
   });
   $("mPub").textContent="✅ Série publiée !";
-  $("titre").value="";$("img").value="";$("eps").value="";
+  $("titre").value="";$("img").value="";$("eps").value="";$("genre").value="";$("desc").value="";$("vedette").checked=false;
   liste();
  }catch(e){$("mPub").textContent="❌ "+e.code}
 };
@@ -94,7 +98,7 @@ async function liste(){
   if(snap.empty){$("liste").textContent="Aucune série pour l'instant.";return}
   $("liste").innerHTML=snap.docs.map(d=>{const s=d.data();return `
    <div class="item"><img src="${esc(s.img)}" alt="">
-    <div><b>${esc(s.titre)}</b><br><small>${(s.episodes||[]).length} épisodes · ${s.gratuit??3} gratuits</small></div>
+    <div><b>${esc(s.titre)}</b><br><small>${(s.episodes||[]).length} épisodes · ${s.gratuit??3} gratuits · ${s.vues||0} vues${s.vedette?" · ⭐ À la une":""}</small></div>
     <button class="del" data-id="${d.id}">Supprimer</button></div>`}).join("");
   $("liste").querySelectorAll(".del").forEach(b=>b.onclick=async()=>{
    if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Sûr ?";return}
