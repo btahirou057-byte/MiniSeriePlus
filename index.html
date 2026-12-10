@@ -25,35 +25,58 @@ header{padding:16px;font-size:22px;font-weight:bold;color:#ff3b6b}
 <body>
 <header>MiniSérie+</header>
 <div class="grid" id="grid"></div>
-<button id="back" onclick="fermer()">←</button>
+<button id="back">←</button>
 <div id="player"><div id="feed"></div></div>
 
-<script>
-const SERIES=[
- {id:"s1",titre:"Le Poing du Destin",img:"images/s1.jpg"},
- {id:"s2",titre:"La Fille du Patron",img:"images/s2.jpg"},
- {id:"s3",titre:"Le Retour du Roi de Conakry",img:"images/s3.jpg"},
- {id:"s4",titre:"Amour et Trahison",img:"images/s4.jpg"}
+<script type="module">
+import { firebaseConfig, COLLECTION, FB } from "./config.js";
+
+// Séries de test (affichées si Firebase est vide ou inaccessible)
+const vids=[1,2,3,4,5,6,7,8].map(n=>"videos/ep"+n+".mp4");
+const TEST=[
+ {id:"t1",titre:"Le Poing du Destin",img:"images/s1.jpg",gratuit:3,episodes:vids},
+ {id:"t2",titre:"La Fille du Patron",img:"images/s2.jpg",gratuit:3,episodes:vids},
+ {id:"t3",titre:"Le Retour du Roi de Conakry",img:"images/s3.jpg",gratuit:3,episodes:vids},
+ {id:"t4",titre:"Amour et Trahison",img:"images/s4.jpg",gratuit:3,episodes:vids}
 ];
-const GRATUIT=3, NB=8;
+let SERIES=[];
+
 const memo={};
 function lire(k){try{return localStorage.getItem(k)}catch(e){return memo[k]}}
 function ecrire(k,v){memo[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
-function ouvert(s,n){return n<=GRATUIT||lire("u_"+s+"_"+n)==="1"}
+function esc(t){return String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function ouvert(s,n){return n<=(s.gratuit??3)||lire("u_"+s.id+"_"+n)==="1"}
 
-document.getElementById("grid").innerHTML=SERIES.map(s=>
- `<div class="card" onclick="ouvrir('${s.id}')">
-   <div class="img" style="background-image:url(${s.img})">${NB} épisodes</div>
-   <h3>${s.titre}</h3></div>`).join("");
+function afficher(){
+ const g=document.getElementById("grid");
+ g.innerHTML=SERIES.map((s,i)=>
+ `<div class="card" data-i="${i}">
+   <div class="img" style="background-image:url('${esc(s.img)}')">${s.episodes.length} épisodes</div>
+   <h3>${esc(s.titre)}</h3></div>`).join("");
+ g.querySelectorAll(".card").forEach(c=>c.onclick=()=>ouvrir(SERIES[c.dataset.i]));
+}
+
+async function charger(){
+ document.getElementById("grid").innerHTML='<p style="padding:12px">Chargement…</p>';
+ try{
+  const { initializeApp } = await import(FB+"firebase-app.js");
+  const { getFirestore, collection, getDocs, query, orderBy } = await import(FB+"firebase-firestore.js");
+  const db=getFirestore(initializeApp(firebaseConfig));
+  const snap=await getDocs(query(collection(db,COLLECTION),orderBy("createdAt","desc")));
+  SERIES=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Array.isArray(s.episodes)&&s.episodes.length);
+ }catch(e){console.log("Firebase :",e);SERIES=[]}
+ if(!SERIES.length)SERIES=TEST;
+ afficher();
+}
 
 let obs;
-function ouvrir(id){
- const s=SERIES.find(x=>x.id===id), feed=document.getElementById("feed");
+function ouvrir(s){
+ const feed=document.getElementById("feed");
  feed.innerHTML="";
- for(let n=1;n<=NB;n++){
+ s.episodes.forEach((url,i)=>{
   const d=document.createElement("div");d.className="ep";
-  feed.appendChild(d);remplir(d,s,n);
- }
+  feed.appendChild(d);remplir(d,s,i+1);
+ });
  document.getElementById("player").style.display="block";
  document.getElementById("back").style.display="block";
  feed.scrollTop=0;
@@ -65,9 +88,11 @@ function ouvrir(id){
 }
 
 function remplir(d,s,n){
- const info=`<div class="info"><b>${s.titre}</b><br>Épisode ${n}/${NB}</div>`;
- if(ouvert(s.id,n)){
-  d.innerHTML=`<video src="videos/ep${n}.mp4" playsinline loop onclick="this.paused?this.play():this.pause()"></video>`+info;
+ const NB=s.episodes.length;
+ const info=`<div class="info"><b>${esc(s.titre)}</b><br>Épisode ${n}/${NB}</div>`;
+ if(ouvert(s,n)){
+  d.innerHTML=`<video src="${esc(s.episodes[n-1])}" playsinline loop></video>`+info;
+  const v=d.querySelector("video");v.onclick=()=>v.paused?v.play():v.pause();
  }else{
   d.innerHTML=`<div class="lock">🔒<p>Épisode ${n} verrouillé</p>
    <button class="btn">▶ Regarder une pub pour débloquer</button></div>`+info;
@@ -90,6 +115,9 @@ function fermer(){
  document.getElementById("player").style.display="none";
  document.getElementById("back").style.display="none";
 }
+document.getElementById("back").onclick=fermer;
+
+charger();
 </script>
 </body>
 </html>
