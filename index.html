@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>MiniSérie+</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0b0f;color:#fff;font-family:sans-serif}
+header{padding:16px;font-size:22px;font-weight:bold;color:#ff3b6b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px 20px}
+.card{border-radius:12px;overflow:hidden;background:#1a1a22;cursor:pointer}
+.card .img{height:220px;background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:8px;font-size:12px;text-shadow:0 1px 3px #000}
+.card h3{font-size:14px;padding:8px}
+#player{position:fixed;inset:0;background:#000;display:none;z-index:10}
+#feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory}
+.ep{height:100vh;scroll-snap-align:start;position:relative}
+.ep video{width:100%;height:100%;object-fit:cover}
+.info{position:absolute;left:12px;bottom:30px;text-shadow:0 1px 3px #000}
+.lock{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;font-size:18px}
+.btn{background:#ff3b6b;border:0;color:#fff;padding:12px 20px;border-radius:30px;font-size:16px}
+#back{position:fixed;top:14px;left:14px;z-index:20;background:rgba(0,0,0,.5);border:0;color:#fff;font-size:22px;width:40px;height:40px;border-radius:50%;display:none}
+</style>
+</head>
+<body>
+<header>MiniSérie+</header>
+<div class="grid" id="grid"></div>
+<button id="back" onclick="fermer()">←</button>
+<div id="player"><div id="feed"></div></div>
+
+<script>
+const B="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
+const VIDS=["ForBiggerBlazes","ForBiggerEscapes","ForBiggerFun","ForBiggerJoyrides","ForBiggerMeltdowns","ForBiggerBlazes","ForBiggerEscapes","ForBiggerFun"];
+const SERIES=[
+ {id:"s1",titre:"Le Poing du Destin",img:B+"images/ForBiggerBlazes.jpg"},
+ {id:"s2",titre:"La Fille du Patron",img:B+"images/ForBiggerEscapes.jpg"},
+ {id:"s3",titre:"Le Retour du Roi de Conakry",img:B+"images/ForBiggerFun.jpg"},
+ {id:"s4",titre:"Amour et Trahison",img:B+"images/ForBiggerJoyrides.jpg"}
+];
+const GRATUIT=3, NB=8;
+const memo={};
+function lire(k){try{return localStorage.getItem(k)}catch(e){return memo[k]}}
+function ecrire(k,v){memo[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+function ouvert(s,n){return n<=GRATUIT||lire("u_"+s+"_"+n)==="1"}
+
+document.getElementById("grid").innerHTML=SERIES.map(s=>
+ `<div class="card" onclick="ouvrir('${s.id}')">
+   <div class="img" style="background-image:url(${s.img})">${NB} épisodes</div>
+   <h3>${s.titre}</h3></div>`).join("");
+
+let obs;
+function ouvrir(id){
+ const s=SERIES.find(x=>x.id===id), feed=document.getElementById("feed");
+ feed.innerHTML="";
+ for(let n=1;n<=NB;n++){
+  const d=document.createElement("div");d.className="ep";
+  feed.appendChild(d);remplir(d,s,n);
+ }
+ document.getElementById("player").style.display="block";
+ document.getElementById("back").style.display="block";
+ feed.scrollTop=0;
+ obs=new IntersectionObserver(es=>es.forEach(e=>{
+  const v=e.target.querySelector("video");if(!v)return;
+  if(e.isIntersecting)v.play().catch(()=>{v.muted=true;v.play()});else v.pause();
+ }),{threshold:.6});
+ feed.querySelectorAll(".ep").forEach(d=>obs.observe(d));
+}
+
+function remplir(d,s,n){
+ const info=`<div class="info"><b>${s.titre}</b><br>Épisode ${n}/${NB}</div>`;
+ if(ouvert(s.id,n)){
+  d.innerHTML=`<video src="${B+VIDS[n-1]}.mp4" playsinline loop onclick="this.paused?this.play():this.pause()"></video>`+info;
+ }else{
+  d.innerHTML=`<div class="lock">🔒<p>Épisode ${n} verrouillé</p>
+   <button class="btn">▶ Regarder une pub pour débloquer</button></div>`+info;
+  d.querySelector(".btn").onclick=e=>pub(e.target,s,n,d);
+ }
+}
+
+function pub(btn,s,n,d){
+ let t=5;btn.disabled=true;
+ const iv=setInterval(()=>{
+  btn.textContent="Pub… "+t+" s";
+  if(t--<=0){clearInterval(iv);ecrire("u_"+s.id+"_"+n,"1");remplir(d,s,n);
+   d.querySelector("video").play().catch(()=>{});}
+ },1000);
+}
+
+function fermer(){
+ if(obs)obs.disconnect();
+ document.getElementById("feed").innerHTML="";
+ document.getElementById("player").style.display="none";
+ document.getElementById("back").style.display="none";
+}
+</script>
+</body>
+</html>
