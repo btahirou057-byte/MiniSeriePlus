@@ -99,7 +99,7 @@ async function liste(){
   $("liste").innerHTML=snap.docs.map(d=>{const s=d.data();return `
    <div class="item"><img src="${esc(s.img)}" alt="">
     <div><b>${esc(s.titre)}</b><br><small>${(s.episodes||[]).length} épisodes · ${s.gratuit??3} gratuits · ${s.vues||0} vues${s.vedette?" · ⭐ À la une":""}</small></div>
-    <button class="del" data-id="${d.id}">Supprimer</button></div>`}).join("");
+    <button class="del" data-id="${esc(d.id)}">Supprimer</button></div>`}).join("");
   $("liste").querySelectorAll(".del").forEach(b=>b.onclick=async()=>{
    if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Sûr ?";return}
    await deleteDoc(doc(db,COLLECTION,b.dataset.id));liste();

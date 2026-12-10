@@ -205,7 +205,8 @@ $("nListe").onclick=()=>allerA("liste");
 let obs, courante=null, epCourant=1;
 function ouvrir(s,n){
  courante=s;
- const depart=n||(histo[s.id]&&histo[s.id].n)||1;
+ const depart=Math.min(Math.max(n||(histo[s.id]&&histo[s.id].n)||1,1),s.episodes.length);
+ epCourant=depart;
  const feed=$("feed"); feed.innerHTML="";
  s.episodes.forEach((u,i)=>{const d=document.createElement("div");d.className="ep";d.dataset.n=i+1;feed.appendChild(d);remplir(d,s,i+1)});
  $("player").style.display="block";$("back").style.display="block";$("cote").style.display="flex";
@@ -214,7 +215,7 @@ function ouvrir(s,n){
   const v=e.target.querySelector("video");
   if(e.isIntersecting){
    epCourant=+e.target.dataset.n;
-   if(v){v.play().catch(()=>{v.muted=true;v.play()});noterHisto(s,epCourant)}
+   if(v){lancer(v);noterHisto(s,epCourant)}
   }else if(v)v.pause();
  }),{threshold:.6});
  feed.querySelectorAll(".ep").forEach(d=>obs.observe(d));
@@ -222,12 +223,13 @@ function ouvrir(s,n){
  try{history.pushState({lecteur:1},"")}catch(e){}
  compterVue(s);
 }
+function lancer(v){v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
 function remplir(d,s,n){
  const NB=s.episodes.length;
  const info=`<div class="info"><b>${esc(s.titre)}</b><br>Épisode ${n}/${NB}</div>`;
  if(ouvert(s,n)){
   d.innerHTML=`<video src="${esc(s.episodes[n-1])}" playsinline loop></video>`+info;
-  const v=d.querySelector("video");v.onclick=()=>v.paused?v.play():v.pause();
+  const v=d.querySelector("video");v.onclick=()=>{if(v.muted){v.muted=false;lancer(v)}else if(v.paused)lancer(v);else v.pause()};
  }else{
   d.innerHTML=`<div class="lock">🔒<p>Épisode ${n} verrouillé</p>
    <button class="btn">▶ Regarder une pub pour débloquer</button></div>`+info;
@@ -242,7 +244,7 @@ function fermer(){
  fermerFeuille();courante=null;afficher();
 }
 $("back").onclick=()=>{try{history.back()}catch(e){fermer()}};
-window.addEventListener("popstate",()=>{if($("feuille").style.display==="block"){fermerFeuille();return}if(courante)fermer()});
+window.addEventListener("popstate",()=>{if($("feuille").style.display==="block"){fermerFeuille();if(courante){try{history.pushState({lecteur:1},"")}catch(e){}}return}if(courante)fermer()});
 
 // Suivre
 function majSuivre(){const on=courante&&suivis[courante.id];$("bSuivre").innerHTML=on?"<b>❤</b>Suivi":"<b>♡</b>Suivre"}
@@ -278,31 +280,35 @@ if(AdMob) initAdmob();
 
 function debloquer(s,n,d){
  ecrire("u_"+s.id+"_"+n,"1");remplir(d,s,n);
- const v=d.querySelector("video");v.play().catch(()=>{});noterHisto(s,n);
+ const v=d.querySelector("video");if(v)lancer(v);noterHisto(s,n);
 }
 async function pub(btn,s,n,d){
  btn.disabled=true;
  if(AdMob){
   btn.textContent="Chargement de la pub…";
-  let ok=false, h=null;
+  let ok=false, fini, hs=[];
+  const fin=new Promise(res=>fini=res);
   try{
    await initAdmob();
-   h=await AdMob.addListener("onRewardedVideoAdReward",()=>{ok=true});
+   hs.push(await AdMob.addListener("onRewardedVideoAdReward",()=>{ok=true}));
+   hs.push(await AdMob.addListener("onRewardedVideoAdDismissed",()=>fini()));
+   hs.push(await AdMob.addListener("onRewardedVideoAdFailedToShow",()=>fini()));
    await AdMob.prepareRewardVideoAd({adId:ADMOB.rewardId,isTesting:ADMOB.test});
-   const r=await AdMob.showRewardVideoAd();
-   if(r&&r.amount!==undefined) ok=true;
+   AdMob.showRewardVideoAd().then(r=>{if(r&&r.amount>0)ok=true}).catch(e=>{console.log("AdMob",e);fini()});
+   await fin;
    await new Promise(res=>setTimeout(res,300));
   }catch(e){console.log("AdMob",e)}
-  if(h&&h.remove) h.remove();
+  hs.forEach(h=>h&&h.remove&&h.remove());
   if(ok) debloquer(s,n,d);
   else{btn.disabled=false;btn.textContent="▶ Pub indisponible, réessaie";}
   return;
  }
  // Sur le site web : fausse pub de 5 s (pour tester)
  let t=5;
+ btn.textContent="Pub… "+t+" s";
  const iv=setInterval(()=>{
+  if(--t<=0){clearInterval(iv);debloquer(s,n,d);return}
   btn.textContent="Pub… "+t+" s";
-  if(t--<=0){clearInterval(iv);debloquer(s,n,d);}
  },1000);
 }
 
