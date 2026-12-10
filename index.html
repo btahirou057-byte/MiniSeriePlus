@@ -29,13 +29,11 @@ header{padding:16px;font-size:22px;font-weight:bold;color:#ff3b6b}
 <div id="player"><div id="feed"></div></div>
 
 <script>
-const B="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
-const VIDS=["ForBiggerBlazes","ForBiggerEscapes","ForBiggerFun","ForBiggerJoyrides","ForBiggerMeltdowns","ForBiggerBlazes","ForBiggerEscapes","ForBiggerFun"];
 const SERIES=[
- {id:"s1",titre:"Le Poing du Destin",img:B+"images/ForBiggerBlazes.jpg"},
- {id:"s2",titre:"La Fille du Patron",img:B+"images/ForBiggerEscapes.jpg"},
- {id:"s3",titre:"Le Retour du Roi de Conakry",img:B+"images/ForBiggerFun.jpg"},
- {id:"s4",titre:"Amour et Trahison",img:B+"images/ForBiggerJoyrides.jpg"}
+ {id:"s1",titre:"Le Poing du Destin",img:"images/s1.jpg"},
+ {id:"s2",titre:"La Fille du Patron",img:"images/s2.jpg"},
+ {id:"s3",titre:"Le Retour du Roi de Conakry",img:"images/s3.jpg"},
+ {id:"s4",titre:"Amour et Trahison",img:"images/s4.jpg"}
 ];
 const GRATUIT=3, NB=8;
 const memo={};
@@ -69,7 +67,7 @@ function ouvrir(id){
 function remplir(d,s,n){
  const info=`<div class="info"><b>${s.titre}</b><br>Épisode ${n}/${NB}</div>`;
  if(ouvert(s.id,n)){
-  d.innerHTML=`<video src="${B+VIDS[n-1]}.mp4" playsinline loop onclick="this.paused?this.play():this.pause()"></video>`+info;
+  d.innerHTML=`<video src="videos/ep${n}.mp4" playsinline loop onclick="this.paused?this.play():this.pause()"></video>`+info;
  }else{
   d.innerHTML=`<div class="lock">🔒<p>Épisode ${n} verrouillé</p>
    <button class="btn">▶ Regarder une pub pour débloquer</button></div>`+info;
