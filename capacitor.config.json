@@ -1,0 +1,8 @@
+{
+  "appId": "com.tahiroubarry.miniserieplus",
+  "appName": "MiniSérie+",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -25,6 +25,7 @@ header{padding:16px;font-size:22px;font-weight:bold;color:#ff3b6b}
 <body>
 <header>MiniSérie+</header>
 <div class="grid" id="grid"></div>
+<p style="text-align:center;padding:10px 0 24px;font-size:12px"><a href="confidentialite.html" style="color:#888">Politique de confidentialité</a></p>
 <button id="back">←</button>
 <div id="player"><div id="feed"></div></div>
 
@@ -100,12 +101,42 @@ function remplir(d,s,n){
  }
 }
 
-function pub(btn,s,n,d){
- let t=5;btn.disabled=true;
+// ---- Publicités AdMob (seulement dans l'APK) ----
+const ADMOB={ rewardId:"ca-app-pub-2609581421896510/2433055087", test:true }; // test:false pour la vraie publication
+const Cap=window.Capacitor;
+const AdMob=(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform()&&Cap.Plugins)?Cap.Plugins.AdMob:null;
+let admobInit=null;
+function initAdmob(){ if(!admobInit) admobInit=AdMob.initialize({}).catch(e=>console.log("AdMob init",e)); return admobInit; }
+if(AdMob) initAdmob();
+
+function debloquer(s,n,d){
+ ecrire("u_"+s.id+"_"+n,"1");remplir(d,s,n);
+ d.querySelector("video").play().catch(()=>{});
+}
+
+async function pub(btn,s,n,d){
+ btn.disabled=true;
+ if(AdMob){
+  btn.textContent="Chargement de la pub…";
+  let ok=false, h=null;
+  try{
+   await initAdmob();
+   h=await AdMob.addListener("onRewardedVideoAdReward",()=>{ok=true});
+   await AdMob.prepareRewardVideoAd({adId:ADMOB.rewardId,isTesting:ADMOB.test});
+   const r=await AdMob.showRewardVideoAd();
+   if(r&&r.amount!==undefined) ok=true;
+   await new Promise(res=>setTimeout(res,300));
+  }catch(e){console.log("AdMob",e)}
+  if(h&&h.remove) h.remove();
+  if(ok) debloquer(s,n,d);
+  else{btn.disabled=false;btn.textContent="▶ Pub indisponible, réessaie";}
+  return;
+ }
+ // Sur le site web : fausse pub de 5 s (pour tester)
+ let t=5;
  const iv=setInterval(()=>{
   btn.textContent="Pub… "+t+" s";
-  if(t--<=0){clearInterval(iv);ecrire("u_"+s.id+"_"+n,"1");remplir(d,s,n);
-   d.querySelector("video").play().catch(()=>{});}
+  if(t--<=0){clearInterval(iv);debloquer(s,n,d);}
  },1000);
 }
 
