@@ -21,6 +21,10 @@ textarea{min-height:140px;font-family:monospace;font-size:13px}
 .item small{color:#aaa}
 .del{background:#3a1520;color:#ff8aa5;border:0;padding:8px 12px;border-radius:20px}
 .hide{display:none}
+.envoi{display:flex;gap:8px;align-items:center;margin-top:8px}
+.envoi label{margin:0;flex:1;text-align:center;background:#262630;color:#fff;padding:11px;border-radius:30px;font-size:14px;cursor:pointer}
+.barre{height:6px;background:#262630;border-radius:3px;margin-top:8px;overflow:hidden;display:none}
+.barre div{height:100%;width:0;background:#ff3b6b;transition:width .2s}
 </style>
 </head>
 <body>
@@ -37,12 +41,18 @@ textarea{min-height:140px;font-family:monospace;font-size:13px}
  <h2>➕ Ajouter une série</h2>
  <label>Titre de la série</label><input id="titre" placeholder="Ex. : Le Poing du Destin">
  <label>Lien de l'affiche (image)</label><input id="img" placeholder="https://btahirou057-byte.github.io/MiniSeriePlus/images/…">
+ <div class="envoi"><label for="fImg">🖼️ Envoyer une affiche</label></div>
+ <input id="fImg" type="file" accept="image/*" class="hide">
+ <div class="barre" id="bImg"><div></div></div><div class="msg" id="mImg"></div>
  <label>Genre (ex. : Amour, Vengeance, Comédie)</label><input id="genre" placeholder="Amour">
  <label>Description courte</label><input id="desc" placeholder="Une fille pauvre découvre que son patron…">
  <label style="display:flex;gap:8px;align-items:center"><input id="vedette" type="checkbox" style="width:auto"> Mettre « À la une » (grande bannière)</label>
  <label>Nombre d'épisodes gratuits</label><input id="gratuit" type="number" value="3" min="0">
  <label>Liens des épisodes (un lien par ligne, dans l'ordre)</label>
  <textarea id="eps" placeholder="https://btahirou057-byte.github.io/MiniSeriePlus/videos/serie1-ep1.mp4&#10;https://btahirou057-byte.github.io/MiniSeriePlus/videos/serie1-ep2.mp4"></textarea>
+ <div class="envoi"><label for="fVid">🎬 Envoyer une vidéo</label></div>
+ <input id="fVid" type="file" accept="video/*" multiple class="hide">
+ <div class="barre" id="bVid"><div></div></div><div class="msg" id="mVid"></div>
  <button class="btn" id="bPub">Publier la série</button>
  <div class="msg" id="mPub"></div>
 
@@ -56,9 +66,10 @@ textarea{min-height:140px;font-family:monospace;font-size:13px}
 import { firebaseConfig, COLLECTION, FB } from "./config.js";
 const { initializeApp } = await import(FB+"firebase-app.js");
 const { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } = await import(FB+"firebase-auth.js");
+const { getStorage, ref, uploadBytesResumable, getDownloadURL } = await import(FB+"firebase-storage.js");
 const { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp } = await import(FB+"firebase-firestore.js");
 
-const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app), stock=getStorage(app);
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -75,6 +86,37 @@ onAuthStateChanged(auth,u=>{
  if(u)liste();
 });
 
+// ---------- Envoi de fichiers vers Firebase Storage ----------
+let envois=0;
+function nomPropre(n){return n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w.-]+/g,"-").toLowerCase()}
+function envoyer(f,dossier,barre){
+ return new Promise((ok,ko)=>{
+  const t=uploadBytesResumable(ref(stock,"miniserie/"+dossier+"/"+Date.now()+"-"+nomPropre(f.name)),f,{contentType:f.type});
+  t.on("state_changed",x=>{barre.firstElementChild.style.width=(x.bytesTransferred/x.totalBytes*100)+"%"},ko,
+   ()=>getDownloadURL(t.snapshot.ref).then(ok,ko));
+ });
+}
+async function envoyerTout(input,dossier,barreId,msgId,fin){
+ const fichiers=[...input.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ input.value="";
+ if(!fichiers.length)return;
+ const barre=$(barreId), m=$(msgId);
+ envois++;$("bPub").disabled=true;barre.style.display="block";
+ for(let i=0;i<fichiers.length;i++){
+  const f=fichiers[i];
+  m.textContent=`Envoi ${fichiers.length>1?(i+1)+"/"+fichiers.length+" ":""}: ${f.name} (${(f.size/1048576).toFixed(1)} Mo)…`;
+  barre.firstElementChild.style.width="0";
+  try{fin(await envoyer(f,dossier,barre))}
+  catch(e){m.textContent="❌ "+f.name+" : "+(e.code||e.message);barre.style.display="none";envois--;$("bPub").disabled=envois>0;return}
+ }
+ m.textContent="✅ "+(fichiers.length>1?fichiers.length+" fichiers envoyés":"Fichier envoyé")+" : lien ajouté.";
+ barre.style.display="none";envois--;$("bPub").disabled=envois>0;
+}
+$("fVid").onchange=()=>envoyerTout($("fVid"),"videos","bVid","mVid",url=>{
+ const t=$("eps");t.value=(t.value.trim()?t.value.trim()+"\n":"")+url;
+});
+$("fImg").onchange=()=>envoyerTout($("fImg"),"images","bImg","mImg",url=>{$("img").value=url});
+
 $("bPub").onclick=async()=>{
  const titre=$("titre").value.trim();
  const episodes=$("eps").value.split("\n").map(l=>l.trim()).filter(Boolean);
@@ -87,7 +129,7 @@ $("bPub").onclick=async()=>{
    vues:0, episodes, createdAt:serverTimestamp()
   });
   $("mPub").textContent="✅ Série publiée !";
-  $("titre").value="";$("img").value="";$("eps").value="";$("genre").value="";$("desc").value="";$("vedette").checked=false;
+  $("titre").value="";$("img").value="";$("eps").value="";$("genre").value="";$("desc").value="";$("vedette").checked=false;["mVid","mImg"].forEach(i=>$(i).textContent="");
   liste();
  }catch(e){$("mPub").textContent="❌ "+e.code}
 };
